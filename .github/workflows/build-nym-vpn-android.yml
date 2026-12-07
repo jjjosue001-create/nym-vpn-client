@@ -33,7 +33,7 @@ jobs:
       - name: Instalar NDK, plataforma y aceptar licencias
         run: |
           yes | sdkmanager --licenses || true
-          sdkmanager --install "ndk;28.2.13676358" "platforms;android-37"
+          sdkmanager --install "ndk;28.2.13676358" "platforms;android-37.1"
 
       - name: Configurar Go
         uses: actions/setup-go@v5
