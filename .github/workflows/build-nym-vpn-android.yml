@@ -19,27 +19,29 @@ jobs:
           submodules: recursive
           fetch-depth: 0
 
-      - name: Configurar JDK 17
+      - name: Configurar JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
       - name: Configurar Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
 
-      - name: Instalar NDK y aceptar licencias
+      - name: Instalar NDK, plataforma y aceptar licencias
         run: |
           yes | sdkmanager --licenses || true
-          sdkmanager --install "ndk;26.1.10909125"
+          sdkmanager --install "ndk;28.2.13676358" "platforms;android-37"
 
       - name: Configurar Go
         uses: actions/setup-go@v5
         with:
-          go-version: "1.22"
+          go-version: "1.27.0"
 
-      - name: Instalar protobuf-compiler
-        run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
+      - name: Instalar dependencias del sistema
+        run: sudo apt-get update && sudo apt-get install -y protobuf-compiler libdbus-1-dev libmnl-dev libnftnl-dev git curl gcc g++ make unzip rsync
 
       - name: Instalar Rust (toolchain estable) + targets Android
         uses: dtolnay/rust-toolchain@stable
@@ -55,8 +57,10 @@ jobs:
         with:
           workspaces: nym-vpn-core -> target
 
-      - name: Instalar cargo-ndk
-        run: cargo install cargo-ndk --locked
+      - name: Instalar cargo-ndk y cargo-license
+        run: |
+          cargo install cargo-ndk --locked
+          cargo install cargo-license --locked
 
       - name: Dar permisos de ejecución a gradlew
         working-directory: nym-vpn-android
@@ -65,8 +69,9 @@ jobs:
       - name: Compilar APK (debug)
         working-directory: nym-vpn-android
         env:
-          ANDROID_NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/26.1.10909125
-        run: ./gradlew assembleDebug --stacktrace
+          ANDROID_NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/28.2.13676358
+          GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.jvmargs=-Xmx4g"
+        run: ./gradlew :app:assembleFdroidDebug --stacktrace
 
       - name: Subir APK como artefacto
         uses: actions/upload-artifact@v4
